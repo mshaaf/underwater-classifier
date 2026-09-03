@@ -1,0 +1,104 @@
+cnn: 23 classes | 10532 train / 3089 val crops | 1,179,127/1,179,127 trainable params | device=mps | lr=0.001
+epoch   1/30  train 1.8020/0.434  val 1.4283/0.529  150.4s  <- best
+epoch   2/30  train 1.4025/0.549  val 1.2244/0.600  142.2s  <- best
+epoch   3/30  train 1.2443/0.600  val 1.1974/0.612  145.2s  <- best
+epoch   4/30  train 1.1223/0.641  val 1.0981/0.639  146.9s  <- best
+epoch   5/30  train 1.0422/0.661  val 0.8855/0.721  141.6s  <- best
+epoch   6/30  train 0.9716/0.687  val 0.8441/0.716  142.6s
+epoch   7/30  train 0.9062/0.711  val 0.8887/0.712  143.1s
+epoch   8/30  train 0.8233/0.739  val 0.8150/0.730  142.3s  <- best
+epoch   9/30  train 0.7921/0.751  val 0.8044/0.747  145.2s  <- best
+epoch  10/30  train 0.7605/0.763  val 0.6788/0.786  146.2s  <- best
+epoch  11/30  train 0.6895/0.782  val 0.7629/0.764  145.4s
+epoch  12/30  train 0.6595/0.792  val 0.5260/0.844  141.7s  <- best
+epoch  13/30  train 0.6421/0.797  val 0.5014/0.850  142.8s  <- best
+epoch  14/30  train 0.5955/0.816  val 0.4743/0.861  142.6s  <- best
+epoch  15/30  train 0.5614/0.823  val 0.4449/0.864  143.3s  <- best
+epoch  16/30  train 0.5338/0.837  val 0.4158/0.883  144.2s  <- best
+epoch  17/30  train 0.5041/0.846  val 0.4132/0.880  144.3s
+epoch  18/30  train 0.4683/0.855  val 0.3915/0.882  145.6s
+epoch  19/30  train 0.4501/0.859  val 0.3523/0.899  146.3s  <- best
+epoch  20/30  train 0.4169/0.870  val 0.3736/0.889  144.5s
+epoch  21/30  train 0.4019/0.878  val 0.3180/0.914  145.0s  <- best
+epoch  22/30  train 0.3723/0.886  val 0.2966/0.919  144.4s  <- best
+epoch  23/30  train 0.3651/0.885  val 0.2862/0.922  151.9s  <- best
+epoch  24/30  train 0.3438/0.897  val 0.2702/0.931  148.1s  <- best
+epoch  25/30  train 0.3284/0.902  val 0.2525/0.934  146.7s  <- best
+epoch  26/30  train 0.3135/0.906  val 0.2478/0.933  145.4s
+epoch  27/30  train 0.3063/0.911  val 0.2461/0.935  143.8s  <- best
+epoch  28/30  train 0.2982/0.910  val 0.2417/0.939  142.5s  <- best
+epoch  29/30  train 0.2930/0.915  val 0.2405/0.938  146.5s
+epoch  30/30  train 0.2974/0.913  val 0.2399/0.936  142.7s
+best val acc 0.9391 at epoch 28 -> runs/cnn/best.pt
+resnet18: 23 classes | 10532 train / 3089 val crops | 11,799/11,188,311 trainable params | device=mps | lr=0.003
+epoch   1/8  train 0.9180/0.749  val 0.4313/0.880  77.8s  <- best
+epoch   2/8  train 0.4397/0.871  val 0.3617/0.895  75.2s  <- best
+epoch   3/8  train 0.3733/0.892  val 0.3198/0.913  75.0s  <- best
+epoch   4/8  train 0.3233/0.908  val 0.3099/0.915  75.0s  <- best
+epoch   5/8  train 0.2986/0.912  val 0.2966/0.914  74.9s
+epoch   6/8  train 0.2751/0.922  val 0.2848/0.921  75.1s  <- best
+epoch   7/8  train 0.2685/0.922  val 0.2757/0.924  75.0s  <- best
+epoch   8/8  train 0.2607/0.925  val 0.2726/0.925  75.0s  <- best
+best val acc 0.9252 at epoch 8 -> runs/resnet18/best.pt
+cnn on test: acc 0.9456  macro-F1 0.9167  weighted-F1 0.9450  (n=1451)
+                  precision    recall  f1-score   support
+
+            Aqua      0.750     0.750     0.750         8
+          Bottle      1.000     0.989     0.994        89
+             Car      0.994     0.956     0.975       182
+            Case      1.000     0.600     0.750         5
+             Cup      0.963     0.985     0.974       133
+     Dive Weight      0.857     1.000     0.923         6
+         Flipper      0.944     0.957     0.950        70
+            Fork      0.825     0.800     0.812        65
+         Goggles      0.895     0.872     0.883        39
+           Knife      0.855     0.930     0.891        57
+            LoCo      1.000     1.000     1.000        13
+            Lure      0.994     1.000     0.997       178
+            Pipe      1.000     1.000     1.000         3
+     Plastic Bag      1.000     0.667     0.800         3
+     Plastic Cup      1.000     0.967     0.983        91
+             ROV      1.000     0.966     0.982        29
+        Scissors      0.854     0.951     0.900       142
+     Screwdriver      0.947     0.931     0.939       116
+         Snorkel      0.962     0.833     0.893        30
+        Soda Can      0.884     1.000     0.938        38
+           Spoon      0.871     0.675     0.761        40
+          Tripod      0.982     0.991     0.987       113
+Unknown Instance      1.000     1.000     1.000         1
+
+        accuracy                          0.946      1451
+       macro avg      0.938     0.905     0.917      1451
+    weighted avg      0.947     0.946     0.945      1451
+
+resnet18 on test: acc 0.9304  macro-F1 0.9188  weighted-F1 0.9304  (n=1451)
+                  precision    recall  f1-score   support
+
+            Aqua      1.000     0.875     0.933         8
+          Bottle      0.989     0.978     0.983        89
+             Car      0.983     0.945     0.964       182
+            Case      1.000     1.000     1.000         5
+             Cup      0.956     0.977     0.967       133
+     Dive Weight      0.750     1.000     0.857         6
+         Flipper      0.941     0.914     0.928        70
+            Fork      0.785     0.785     0.785        65
+         Goggles      0.767     0.846     0.805        39
+           Knife      0.883     0.930     0.906        57
+            LoCo      1.000     1.000     1.000        13
+            Lure      1.000     1.000     1.000       178
+            Pipe      1.000     1.000     1.000         3
+     Plastic Bag      1.000     0.667     0.800         3
+     Plastic Cup      0.989     0.956     0.972        91
+             ROV      1.000     1.000     1.000        29
+        Scissors      0.860     0.908     0.884       142
+     Screwdriver      0.827     0.905     0.864       116
+         Snorkel      0.909     0.667     0.769        30
+        Soda Can      0.974     1.000     0.987        38
+           Spoon      0.800     0.700     0.747        40
+          Tripod      1.000     0.965     0.982       113
+Unknown Instance      1.000     1.000     1.000         1
+
+        accuracy                          0.930      1451
+       macro avg      0.931     0.914     0.919      1451
+    weighted avg      0.932     0.930     0.930      1451
+

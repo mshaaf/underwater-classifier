@@ -51,6 +51,30 @@ def test_label_parsing() -> None:
     assert crop_box((10, 10, 15, 15), 200, 100, pad=0.0, min_side=24) is None  # too small
 
 
+def make_cou_style_tree(root: pathlib.Path) -> None:
+    """COU's own layout: images/<split>/ and labels/<split>/, class names in obj.names."""
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "obj.names").write_text("0: Bottle\n1: Flipper\n")
+    (root / "dataset.yaml").write_text("train: ~/images/train\nnc: 2\n")  # no names block
+    for split in ("train", "test"):
+        img_dir, lbl_dir = root / "images" / split, root / "labels" / split
+        img_dir.mkdir(parents=True), lbl_dir.mkdir(parents=True)
+        for i in range(2):
+            Image.new("RGB", (200, 100), (10, 20, 30)).save(img_dir / f"im{i}.jpg")
+            (lbl_dir / f"im{i}.txt").write_text("0 0.3 0.4 0.5 0.4 0.5 0.6 0.3 0.6\n")
+        Image.new("RGB", (200, 100), (0, 0, 0)).save(img_dir / "unlabeled.jpg")  # no .txt: skipped
+
+
+def test_prepare_cou_layout(tmp: pathlib.Path) -> None:
+    src, out = tmp / "cou_raw", tmp / "cou_crops"
+    make_cou_style_tree(src)
+    summary = prepare(src, out, pad=0.0, min_side=8, size=32)
+
+    assert set(summary["per_split"]) == {"train", "test"}, summary["per_split"]
+    assert summary["classes"] == ["Bottle"], summary["classes"]  # names came from obj.names
+    assert summary["totals"] == {"train": 2, "test": 2}, summary["totals"]
+
+
 def test_prepare_end_to_end(tmp: pathlib.Path) -> None:
     src, out = tmp / "raw", tmp / "crops"
     make_yolo_tree(src)
@@ -124,6 +148,7 @@ def main() -> None:
     try:
         test_label_parsing(); print("ok  label parsing + crop geometry")
         test_prepare_end_to_end(tmp); print("ok  prepare_data end to end")
+        test_prepare_cou_layout(tmp); print("ok  COU layout + obj.names class names")
         test_models(); print("ok  model shapes + frozen params")
         test_training_loop_learns(tmp); print("ok  training loop learns, evaluate writes results")
         print("all checks passed")

@@ -42,9 +42,17 @@ def load_class_names(root: pathlib.Path) -> list[str] | None:
                     break
         if names:
             return names
-    txt = next((p for p in root.rglob("classes.txt")), None)
-    if txt:
-        return [l.strip() for l in txt.read_text().splitlines() if l.strip()]
+    # obj.names / classes.txt: either "0: name" per line or a bare name per line
+    for cand in list(root.rglob("obj.names")) + list(root.rglob("classes.txt")):
+        names = []
+        for line in cand.read_text().splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            head, _, tail = line.partition(":")
+            names.append(tail.strip() if head.strip().isdigit() and tail.strip() else line)
+        if names:
+            return names
     return None
 
 
@@ -55,7 +63,16 @@ def find_split_dirs(root: pathlib.Path) -> dict[str, tuple[pathlib.Path, pathlib
         images = labels.parent / "images"
         if not (labels.is_dir() and images.is_dir()):
             continue
-        # split name is whichever path part looks like a split (labels/ may sit above or below it)
+        # layout A (COU): images/train, labels/train - split directories sit inside the pair
+        inner = {d.name: d for d in labels.iterdir() if d.is_dir() and d.name.lower() in SPLIT_ALIASES}
+        if inner:
+            for name, lbl_dir in inner.items():
+                img_dir = images / name
+                split = SPLIT_ALIASES[name.lower()]
+                if img_dir.is_dir() and split not in out:
+                    out[split] = (img_dir, lbl_dir)
+            continue
+        # layout B: train/images, train/labels - split directory sits above the pair
         parts = [p.lower() for p in labels.relative_to(root).parts] + [labels.parent.name.lower()]
         split = next((SPLIT_ALIASES[p] for p in parts if p in SPLIT_ALIASES), None)
         if split and split not in out:

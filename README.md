@@ -15,8 +15,51 @@ schedule, checkpointing — rather than delegated to a framework trainer.
 
 ## Results
 
-_Pending — populated from `results/summary.md` once both models have been trained and evaluated
-on the held-out test split. No numbers are recorded here before they are actually measured._
+Measured on the held-out COU test split — 1,451 object crops across 23 classes, never seen
+during training or model selection. Apple M3 Pro, PyTorch MPS backend.
+
+| Model | Test accuracy | Macro F1 | Weighted F1 | Trainable params | Epochs | Train time |
+|---|---|---|---|---|---|---|
+| Custom CNN (from scratch) | **0.9456** | 0.9167 | 0.9450 | 1,179,127 | 30 | 72 min |
+| ResNet-18 (frozen, head only) | 0.9304 | **0.9188** | 0.9304 | 11,799 | 8 | 10 min |
+
+The two models effectively tie, which is the interesting part. The from-scratch CNN wins overall
+accuracy by 1.5 points, while the transfer model edges it on macro F1 — the metric that weights a
+3-sample class the same as a 178-sample one. So the CNN is better on the common classes and the
+transfer model holds up slightly better across the rare tail, which is what frozen ImageNet
+features are supposed to buy.
+
+The cost side is lopsided. The transfer model reaches 0.880 validation accuracy after a single
+epoch, where the CNN needs 15 epochs to pass that mark; it trains 100x fewer parameters and
+finishes in 10 minutes against 72. If accuracy per unit of compute is the criterion, transfer
+learning wins outright, and the from-scratch network only catches up by spending 7x the time.
+
+Neither model has converged to its ceiling: the CNN was still improving when its 30-epoch cosine
+schedule ended, and the ResNet head was still improving at epoch 8. The numbers above are what
+those budgets produced, not a tuned best.
+
+**Per-class behavior.** Both models fail on the same things. Spoon is the worst common class for
+both (CNN F1 0.761, ResNet 0.747) and is confused mainly with Fork — the two are similar in
+silhouette, and underwater blur removes the detail that separates them. The rest of the weak
+classes are simply starved: Case (5 test crops), Plastic Bag (3), Aqua (8). At that support, one
+misclassification moves F1 by 0.2, so those per-class numbers say more about the class sizes than
+about either model. Classes with real support are near-solved — Lure 0.997, Bottle 0.994, Tripod
+0.987 for the CNN.
+
+Full per-class precision/recall/F1 tables are in `results/*.json`; confusion matrices are in
+`results/*_confusion.png`.
+
+### Honest limitations
+
+- **The split is per-image, not per-object.** COU's own train/val/test division is preserved, so
+  no image contributes crops to two splits — but consecutive video frames of the same physical
+  object can land in different splits. Some test crops are therefore easier than a truly
+  independent sample would be, and the absolute accuracies should be read as optimistic.
+- **Crops come from ground-truth boxes.** This measures classification given a correct detection,
+  not end-to-end detection performance.
+- **23 classes, not 24.** The released YOLO split contains no Metal Rod instances.
+- **904 crops were dropped** for having a side under 24px, which removes the hardest (smallest,
+  most distant) objects from both training and evaluation.
 
 ## Method
 
@@ -62,7 +105,7 @@ python prepare_data.py --src data/COU --out data/crops
 
 # 2. Train each arm
 python train.py --data data/crops --model cnn      --epochs 30
-python train.py --data data/crops --model resnet18 --epochs 30
+python train.py --data data/crops --model resnet18 --epochs 8
 
 # 3. Score both on the held-out test split
 python evaluate.py --data data/crops --ckpt runs/cnn/best.pt      --split test
