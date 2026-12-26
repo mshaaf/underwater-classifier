@@ -22,6 +22,14 @@ from models import build_model
 from train import build_transforms, pick_device
 
 
+def restore_model(ckpt: dict, device: torch.device) -> torch.nn.Module:
+    """Consume the saved weights on CPU before moving the single model to the device."""
+    model = build_model(ckpt["model"], len(ckpt["classes"]),
+                        freeze=not ckpt.get("unfrozen", False), pretrained=False)
+    model.load_state_dict(ckpt.pop("state_dict"))
+    return model.to(device)
+
+
 def predict(model, loader, device) -> tuple[np.ndarray, np.ndarray]:
     model.eval()
     preds, trues = [], []
@@ -74,7 +82,7 @@ def main() -> None:
     args = ap.parse_args()
 
     device = pick_device(args.device)
-    ckpt = torch.load(args.ckpt, map_location=device, weights_only=False)
+    ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     classes = ckpt["classes"]
 
     _, eval_tf = build_transforms(ckpt["img_size"])
@@ -82,8 +90,7 @@ def main() -> None:
     assert dataset.classes == classes, "checkpoint classes do not match the evaluation split"
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.workers)
 
-    model = build_model(ckpt["model"], len(classes), freeze=not ckpt.get("unfrozen", False)).to(device)
-    model.load_state_dict(ckpt["state_dict"])
+    model = restore_model(ckpt, device)
 
     y_true, y_pred = predict(model, loader, device)
     report = classification_report(y_true, y_pred, labels=range(len(classes)),

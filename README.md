@@ -112,6 +112,9 @@ python evaluate.py --data data/crops --ckpt runs/cnn/best.pt      --split test
 python evaluate.py --data data/crops --ckpt runs/resnet18/best.pt --split test
 ```
 
+Evaluation uses the checkpoint's complete weights and works offline. It restores the model
+on CPU before moving it to the selected device. Only ResNet training needs ImageNet weights.
+
 Results land in `results/`: one JSON per model, a confusion-matrix PNG per model, and
 `summary.md` comparing every model scored so far.
 

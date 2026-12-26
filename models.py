@@ -45,9 +45,10 @@ class SmallCNN(nn.Module):
         return self.classifier(self.pool(self.features(x)))
 
 
-def resnet18_transfer(num_classes: int, freeze: bool = True) -> nn.Module:
+def resnet18_transfer(num_classes: int, freeze: bool = True, *, pretrained: bool = True) -> nn.Module:
     """ImageNet ResNet-18 with a fresh final layer; backbone frozen unless freeze=False."""
-    model = models.resnet18(weights=models.ResNet18_Weights.IMAGENET1K_V1)
+    weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+    model = models.resnet18(weights=weights)
     if freeze:
         for p in model.parameters():
             p.requires_grad = False
@@ -55,11 +56,11 @@ def resnet18_transfer(num_classes: int, freeze: bool = True) -> nn.Module:
     return model
 
 
-def build_model(name: str, num_classes: int, freeze: bool = True) -> nn.Module:
+def build_model(name: str, num_classes: int, freeze: bool = True, *, pretrained: bool = True) -> nn.Module:
     if name == "cnn":
         return SmallCNN(num_classes)
     if name == "resnet18":
-        return resnet18_transfer(num_classes, freeze=freeze)
+        return resnet18_transfer(num_classes, freeze=freeze, pretrained=pretrained)
     raise ValueError(f"unknown model {name!r} (expected 'cnn' or 'resnet18')")
 
 

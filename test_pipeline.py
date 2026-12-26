@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 
 import torch
 from PIL import Image
@@ -93,14 +94,30 @@ def test_models() -> None:
     cnn = build_model("cnn", 5)
     assert cnn(x).shape == (2, 5), cnn(x).shape
 
-    frozen = build_model("resnet18", 5, freeze=True)
+    frozen = build_model("resnet18", 5, freeze=True, pretrained=False)
     assert frozen(x).shape == (2, 5)
     trainable, total = trainable_parameters(frozen)
     assert trainable == 512 * 5 + 5, trainable  # only the new fc layer
     assert total > 11_000_000, total
 
-    unfrozen_trainable, _ = trainable_parameters(build_model("resnet18", 5, freeze=False))
+    unfrozen_trainable, _ = trainable_parameters(build_model("resnet18", 5, freeze=False, pretrained=False))
     assert unfrozen_trainable == total, (unfrozen_trainable, total)
+
+
+def test_restore_checkpoint() -> None:
+    """A complete checkpoint supplies all weights. No cache or network is needed."""
+    from evaluate import restore_model
+    from torchvision import models
+
+    original = models.resnet18(weights=None, num_classes=5).eval()
+    ckpt = {"model": "resnet18", "classes": list("abcde"), "state_dict": original.state_dict()}
+    with patch.object(models.ResNet18_Weights, "get_state_dict", side_effect=AssertionError):
+        restored = restore_model(ckpt, torch.device("cpu")).eval()
+    assert "state_dict" not in ckpt
+    assert trainable_parameters(restored)[0] == 512 * 5 + 5
+    x = torch.randn(2, 3, 64, 64)
+    with torch.no_grad():
+        torch.testing.assert_close(restored(x), original(x), rtol=0, atol=0)
 
 
 def test_training_loop_learns(tmp: pathlib.Path) -> None:
@@ -149,6 +166,7 @@ def main() -> None:
         test_label_parsing(); print("ok  label parsing + crop geometry")
         test_prepare_end_to_end(tmp); print("ok  prepare_data end to end")
         test_prepare_cou_layout(tmp); print("ok  COU layout + obj.names class names")
+        test_restore_checkpoint(); print("ok  offline checkpoint restoration")
         test_models(); print("ok  model shapes + frozen params")
         test_training_loop_learns(tmp); print("ok  training loop learns, evaluate writes results")
         print("all checks passed")
