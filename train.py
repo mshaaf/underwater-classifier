@@ -52,7 +52,20 @@ def run_epoch(model, loader, device, criterion, optimizer=None) -> tuple[float, 
     """One pass over `loader`. Trains when `optimizer` is given, else evaluates. Returns (loss, accuracy)."""
     training = optimizer is not None
     model.train(training)
+    # Reading scalars on each batch forces the CPU to wait for the accelerator.
+    # Keep detached scalars only and preserve Python's loss accumulation order.
+    losses, matches, sizes = [], [], []
     total_loss, correct, seen = 0.0, 0, 0
+
+    def collect_metrics():
+        nonlocal total_loss, correct
+        for value, size in zip(torch.stack(losses).tolist(), sizes):
+            total_loss += value * size
+        correct += torch.stack(matches).sum().item()
+        losses.clear()
+        matches.clear()
+        sizes.clear()
+
     with torch.set_grad_enabled(training):
         for images, targets in loader:
             images, targets = images.to(device), targets.to(device)
@@ -62,9 +75,14 @@ def run_epoch(model, loader, device, criterion, optimizer=None) -> tuple[float, 
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
-            total_loss += loss.item() * targets.size(0)
-            correct += (outputs.argmax(1) == targets).sum().item()
+            losses.append(loss.detach())
+            matches.append((outputs.argmax(1) == targets).sum())
+            sizes.append(targets.size(0))
             seen += targets.size(0)
+            if len(sizes) == 64:  # bound temporary storage even for very long epochs
+                collect_metrics()
+    if sizes:
+        collect_metrics()
     return total_loss / seen, correct / seen
 
 

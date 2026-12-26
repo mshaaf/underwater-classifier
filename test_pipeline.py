@@ -143,6 +143,20 @@ def test_training_loop_learns(tmp: pathlib.Path) -> None:
     assert (tmp / "results" / "summary.md").exists()
 
 
+def test_epoch_metrics() -> None:
+    """Match the original per-batch arithmetic across a flush and a short final batch."""
+    from train import run_epoch
+
+    model = torch.nn.Identity()
+    loss = torch.nn.CrossEntropyLoss(weight=torch.tensor([1.0, 2.0]))
+    full = (torch.tensor([[1.0, 2.0], [0.0, 3.0]]), torch.tensor([0, 1]))
+    tail = (torch.tensor([[4.0, 0.0]]), torch.tensor([0]))
+    batches = [full] * 64 + [tail]
+    expected = sum(loss(x, y).item() * len(y) for x, y in batches)
+    actual = run_epoch(model, batches, torch.device("cpu"), loss)
+    assert actual == (expected / 129, 65 / 129), actual
+
+
 def main() -> None:
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="uwc-test-"))
     try:
@@ -151,6 +165,7 @@ def main() -> None:
         test_prepare_cou_layout(tmp); print("ok  COU layout + obj.names class names")
         test_models(); print("ok  model shapes + frozen params")
         test_training_loop_learns(tmp); print("ok  training loop learns, evaluate writes results")
+        test_epoch_metrics(); print("ok  batched metrics + short final batch")
         print("all checks passed")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
